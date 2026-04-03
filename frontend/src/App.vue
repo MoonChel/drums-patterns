@@ -396,6 +396,16 @@ function handleKeydown(event) {
       <section class="space-y-3">
         <div class="border border-black/10 bg-white px-3 py-2 shadow-panel">
           <div class="flex flex-wrap items-center gap-2">
+            <label class="min-w-[180px] flex-1 border border-black/10 bg-canvas px-3 py-1.5 text-sm">
+              <input
+                v-model="pattern.name"
+                type="text"
+                maxlength="120"
+                class="w-full bg-transparent outline-none"
+                placeholder="Pattern name"
+              />
+            </label>
+
             <button
               type="button"
               class="flex h-9 w-9 items-center justify-center border border-black/15 bg-ink text-sm text-white hover:bg-black"
@@ -447,16 +457,6 @@ function handleKeydown(event) {
             >
               {{ hideUnusedTracks ? 'Show All' : 'Hide Unused' }}
             </button>
-
-            <label class="min-w-[180px] flex-1 border border-black/10 bg-canvas px-3 py-1.5 text-sm">
-              <input
-                v-model="pattern.name"
-                type="text"
-                maxlength="120"
-                class="w-full bg-transparent outline-none"
-                placeholder="Pattern name"
-              />
-            </label>
 
             <button
               type="button"
