@@ -143,6 +143,7 @@ export function normalizePattern(input) {
   }
 
   return {
+    path: input?.path ?? null,
     id: input?.id ?? null,
     name: input?.name?.trim() || 'New Practice Loop',
     bpm: Math.max(40, Math.min(200, Number(input?.bpm) || 60)),
