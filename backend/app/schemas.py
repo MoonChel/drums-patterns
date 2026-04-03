@@ -54,7 +54,7 @@ class PatternData(BaseModel):
             if len(cells) != self.steps:
                 raise ValueError(f"{track_id} must have exactly {self.steps} steps")
             if any(cell not in VALID_CELL_VALUES for cell in cells):
-                raise ValueError(f"{track_id} cells must use only 0, 1, or 2")
+                raise ValueError(f"{track_id} cells must use only values {sorted(VALID_CELL_VALUES)}")
 
         self.beat_subdivisions = normalized_subdivisions
         self.tracks = {track_id: normalized_tracks[track_id] for track_id in TRACK_IDS}
