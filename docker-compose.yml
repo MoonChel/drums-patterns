@@ -1,26 +1,11 @@
 services:
-  db:
-    image: postgres:16-alpine
-    environment:
-      POSTGRES_DB: ${POSTGRES_DB:-drum_practice}
-      POSTGRES_USER: ${POSTGRES_USER:-drum_user}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-drum_password}
-    volumes:
-      - postgres_data:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-drum_user} -d ${POSTGRES_DB:-drum_practice}"]
-      interval: 5s
-      timeout: 5s
-      retries: 10
-
   backend:
     build:
       context: ./backend
     environment:
-      DATABASE_URL: ${DATABASE_URL:-postgresql+psycopg://drum_user:drum_password@db:5432/drum_practice}
-    depends_on:
-      db:
-        condition: service_healthy
+      DB_PATH: /data/patterns.db
+    volumes:
+      - patterns_data:/data
     ports:
       - "8000:8000"
 
@@ -33,4 +18,4 @@ services:
       - "8080:80"
 
 volumes:
-  postgres_data:
+  patterns_data:

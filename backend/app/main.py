@@ -66,6 +66,26 @@ def get_pattern(path: str, db: sqlite3.Connection = Depends(get_db)) -> PatternR
     return _row_to_pattern(row)
 
 
+@app.post("/api/patterns/{path:path}/move", response_model=PatternRead)
+def move_pattern(path: str, payload: PatternMove, db: sqlite3.Connection = Depends(get_db)) -> PatternRead:
+    path = _validate_path(path)
+    new_path = _validate_path(payload.new_path)
+    row = db.execute("SELECT path, data, updated_at FROM patterns WHERE path = ?", (path,)).fetchone()
+    if not row:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Pattern not found")
+    conflict = db.execute("SELECT 1 FROM patterns WHERE path = ?", (new_path,)).fetchone()
+    if conflict:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="A pattern already exists at the target path")
+    now = datetime.now(timezone.utc).isoformat()
+    db.execute(
+        "UPDATE patterns SET path = ?, updated_at = ? WHERE path = ?",
+        (new_path, now, path),
+    )
+    db.commit()
+    data = json.loads(row["data"])
+    return PatternRead(path=new_path, updated_at=now, **data)
+
+
 @app.post("/api/patterns/{path:path}", response_model=PatternRead, status_code=status.HTTP_201_CREATED)
 def create_pattern(path: str, payload: PatternData, db: sqlite3.Connection = Depends(get_db)) -> PatternRead:
     path = _validate_path(path)
@@ -104,23 +124,3 @@ def delete_pattern(path: str, db: sqlite3.Connection = Depends(get_db)) -> None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Pattern not found")
     db.execute("DELETE FROM patterns WHERE path = ?", (path,))
     db.commit()
-
-
-@app.post("/api/patterns/{path:path}/move", response_model=PatternRead)
-def move_pattern(path: str, payload: PatternMove, db: sqlite3.Connection = Depends(get_db)) -> PatternRead:
-    path = _validate_path(path)
-    new_path = _validate_path(payload.new_path)
-    row = db.execute("SELECT path, data, updated_at FROM patterns WHERE path = ?", (path,)).fetchone()
-    if not row:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Pattern not found")
-    conflict = db.execute("SELECT 1 FROM patterns WHERE path = ?", (new_path,)).fetchone()
-    if conflict:
-        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="A pattern already exists at the target path")
-    now = datetime.now(timezone.utc).isoformat()
-    db.execute(
-        "UPDATE patterns SET path = ?, updated_at = ? WHERE path = ?",
-        (new_path, now, path),
-    )
-    db.commit()
-    data = json.loads(row["data"])
-    return PatternRead(path=new_path, updated_at=now, **data)
