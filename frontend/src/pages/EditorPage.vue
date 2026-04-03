@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
 import PatternGrid from '../components/PatternGrid.vue'
 import { useSequencer } from '../composables/useSequencer'
@@ -85,10 +85,13 @@ const visibleTracks = computed(() => {
 // Editable path breadcrumb
 const editingPath = ref(false)
 const editPathValue = ref('')
+const pathInputRef = ref(null)
 
-function startEditPath() {
+async function startEditPath() {
   editPathValue.value = pattern.value.path || ''
   editingPath.value = true
+  await nextTick()
+  pathInputRef.value?.focus()
 }
 
 async function commitEditPath() {
@@ -165,6 +168,9 @@ function scheduleAutosave() {
       pattern.value = normalizePattern({ ...pattern.value, ...saved, path: saved.path })
       savingState.value = 'saved'
       statusMessage.value = 'Saved'
+      window.setTimeout(() => {
+        if (savingState.value === 'saved') savingState.value = 'idle'
+      }, 2000)
     } catch (error) {
       savingState.value = 'error'
       statusMessage.value = error.message
@@ -296,6 +302,7 @@ onBeforeUnmount(() => {
         <div class="min-w-[200px] flex-1 border border-black/10 bg-canvas px-3 py-1.5 text-sm">
           <div v-if="editingPath" class="flex items-center gap-1">
             <input
+              ref="pathInputRef"
               v-model="editPathValue"
               class="flex-1 bg-transparent outline-none text-sm"
               placeholder="folder/subfolder/pattern-name"
