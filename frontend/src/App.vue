@@ -330,20 +330,30 @@ watch(
 
 onMounted(async () => {
   await refreshLibrary()
-  window.addEventListener('keydown', handleSpacebar)
+  window.addEventListener('keydown', handleKeydown)
 })
 
 onBeforeUnmount(() => {
   if (autosaveTimer) {
     window.clearTimeout(autosaveTimer)
   }
-  window.removeEventListener('keydown', handleSpacebar)
+  window.removeEventListener('keydown', handleKeydown)
 })
 
-function handleSpacebar(event) {
+function handleKeydown(event) {
   if (event.code === 'Space' && event.target === document.body) {
     event.preventDefault()
     togglePlayback()
+    return
+  }
+  if (event.key === 'z' && (event.ctrlKey || event.metaKey) && !event.shiftKey) {
+    event.preventDefault()
+    undo()
+    return
+  }
+  if (event.key === 'z' && (event.ctrlKey || event.metaKey) && event.shiftKey) {
+    event.preventDefault()
+    redo()
   }
 }
 </script>
