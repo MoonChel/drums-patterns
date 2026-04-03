@@ -53,6 +53,26 @@ function pushHistory() {
   future.value = []
 }
 
+function undo() {
+  if (!canUndo.value) return
+  future.value.push(snapshot())
+  const prev = past.value.pop()
+  suppressAutosave.value = true
+  pattern.value = normalizePattern({ ...pattern.value, ...prev })
+  suppressAutosave.value = false
+  resetPlayback()
+}
+
+function redo() {
+  if (!canRedo.value) return
+  past.value.push(snapshot())
+  const next = future.value.pop()
+  suppressAutosave.value = true
+  pattern.value = normalizePattern({ ...pattern.value, ...next })
+  suppressAutosave.value = false
+  resetPlayback()
+}
+
 let autosaveTimer = null
 
 const { currentStep, isPlaying, resetPlayback, toggleCell, togglePlayback, stopPlayback } = useSequencer(pattern)
