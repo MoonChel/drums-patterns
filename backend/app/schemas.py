@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import BaseModel, Field, model_validator
 
 
 TRACK_IDS = ("kick", "snare", "hihat", "tomHigh", "tomMid", "tomLow", "crash", "ride")
@@ -17,7 +17,8 @@ VALID_TIME_SIGNATURES = {
 }
 
 
-class PatternBase(BaseModel):
+class PatternData(BaseModel):
+    """Pattern content — validated on write, stored as JSON."""
     name: str = Field(min_length=1, max_length=120)
     bpm: int = Field(ge=40, le=200)
     steps: int = Field(ge=1, le=256)
@@ -27,7 +28,7 @@ class PatternBase(BaseModel):
     tracks: dict[str, list[int]]
 
     @model_validator(mode="after")
-    def validate_tracks(self) -> "PatternBase":
+    def validate_tracks(self) -> "PatternData":
         if (self.beats_per_bar, self.beat_unit) not in VALID_TIME_SIGNATURES:
             raise ValueError("unsupported time signature")
 
@@ -45,10 +46,6 @@ class PatternBase(BaseModel):
             raise ValueError("beat_subdivisions must sum to steps")
 
         normalized_tracks = dict(self.tracks)
-        legacy_tom = normalized_tracks.get("tom")
-        if "tomMid" not in normalized_tracks and isinstance(legacy_tom, list):
-            normalized_tracks["tomMid"] = legacy_tom
-
         for track_id in TRACK_IDS:
             normalized_tracks.setdefault(track_id, [0] * self.steps)
 
@@ -64,17 +61,11 @@ class PatternBase(BaseModel):
         return self
 
 
-class PatternCreate(PatternBase):
-    pass
-
-
-class PatternUpdate(PatternBase):
-    pass
-
-
-class PatternRead(PatternBase):
-    model_config = ConfigDict(from_attributes=True)
-
-    id: int
-    created_at: datetime
+class PatternRead(PatternData):
+    """Pattern as returned by the API — includes path and updated_at."""
+    path: str
     updated_at: datetime
+
+
+class PatternMove(BaseModel):
+    new_path: str = Field(min_length=1, max_length=500)
