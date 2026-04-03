@@ -1,22 +1,31 @@
+import json
+import sqlite3
 from contextlib import asynccontextmanager
+from datetime import datetime, timezone
 
 from fastapi import Depends, FastAPI, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
-from sqlalchemy import select, text
-from sqlalchemy.orm import Session
 
-from .db import Base, engine, get_db
-from .models import Pattern
-from .schemas import PatternCreate, PatternRead, PatternUpdate
+from .db import get_db, init_db
+from .schemas import PatternData, PatternMove, PatternRead
+
+
+def _validate_path(path: str) -> str:
+    """Reject empty segments and traversal attempts."""
+    parts = path.strip("/").split("/")
+    if not parts or any(p in ("", ".", "..") for p in parts):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid path")
+    return "/".join(parts)
+
+
+def _row_to_pattern(row: sqlite3.Row) -> PatternRead:
+    data = json.loads(row["data"])
+    return PatternRead(path=row["path"], updated_at=row["updated_at"], **data)
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
-    Base.metadata.create_all(bind=engine)
-    with engine.begin() as connection:
-        connection.execute(text("ALTER TABLE patterns ADD COLUMN IF NOT EXISTS beats_per_bar INTEGER NOT NULL DEFAULT 4"))
-        connection.execute(text("ALTER TABLE patterns ADD COLUMN IF NOT EXISTS beat_unit INTEGER NOT NULL DEFAULT 4"))
-        connection.execute(text("ALTER TABLE patterns ADD COLUMN IF NOT EXISTS beat_subdivisions JSON NOT NULL DEFAULT '[4,4,4,4]'"))
+    init_db()
     yield
 
 
@@ -37,48 +46,75 @@ def healthcheck() -> dict[str, str]:
 
 
 @app.get("/api/patterns", response_model=list[PatternRead])
-def list_patterns(db: Session = Depends(get_db)) -> list[Pattern]:
-    result = db.execute(select(Pattern).order_by(Pattern.updated_at.desc(), Pattern.id.desc()))
-    return list(result.scalars())
+def list_patterns(db: sqlite3.Connection = Depends(get_db)) -> list[PatternRead]:
+    rows = db.execute("SELECT path, data, updated_at FROM patterns ORDER BY path").fetchall()
+    return [_row_to_pattern(r) for r in rows]
 
 
-@app.get("/api/patterns/{pattern_id}", response_model=PatternRead)
-def get_pattern(pattern_id: int, db: Session = Depends(get_db)) -> Pattern:
-    pattern = db.get(Pattern, pattern_id)
-    if not pattern:
+@app.get("/api/patterns/{path:path}", response_model=PatternRead)
+def get_pattern(path: str, db: sqlite3.Connection = Depends(get_db)) -> PatternRead:
+    path = _validate_path(path)
+    row = db.execute("SELECT path, data, updated_at FROM patterns WHERE path = ?", (path,)).fetchone()
+    if not row:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Pattern not found")
-    return pattern
+    return _row_to_pattern(row)
 
 
-@app.post("/api/patterns", response_model=PatternRead, status_code=status.HTTP_201_CREATED)
-def create_pattern(payload: PatternCreate, db: Session = Depends(get_db)) -> Pattern:
-    pattern = Pattern(**payload.model_dump())
-    db.add(pattern)
+@app.post("/api/patterns/{path:path}", response_model=PatternRead, status_code=status.HTTP_201_CREATED)
+def create_pattern(path: str, payload: PatternData, db: sqlite3.Connection = Depends(get_db)) -> PatternRead:
+    path = _validate_path(path)
+    existing = db.execute("SELECT 1 FROM patterns WHERE path = ?", (path,)).fetchone()
+    if existing:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Pattern already exists at this path")
+    now = datetime.now(timezone.utc).isoformat()
+    db.execute(
+        "INSERT INTO patterns (path, data, updated_at) VALUES (?, ?, ?)",
+        (path, payload.model_dump_json(), now),
+    )
     db.commit()
-    db.refresh(pattern)
-    return pattern
+    return PatternRead(path=path, updated_at=now, **payload.model_dump())
 
 
-@app.put("/api/patterns/{pattern_id}", response_model=PatternRead)
-def update_pattern(pattern_id: int, payload: PatternUpdate, db: Session = Depends(get_db)) -> Pattern:
-    pattern = db.get(Pattern, pattern_id)
-    if not pattern:
+@app.put("/api/patterns/{path:path}", response_model=PatternRead)
+def update_pattern(path: str, payload: PatternData, db: sqlite3.Connection = Depends(get_db)) -> PatternRead:
+    path = _validate_path(path)
+    existing = db.execute("SELECT 1 FROM patterns WHERE path = ?", (path,)).fetchone()
+    if not existing:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Pattern not found")
-
-    for field, value in payload.model_dump().items():
-        setattr(pattern, field, value)
-
-    db.add(pattern)
+    now = datetime.now(timezone.utc).isoformat()
+    db.execute(
+        "UPDATE patterns SET data = ?, updated_at = ? WHERE path = ?",
+        (payload.model_dump_json(), now, path),
+    )
     db.commit()
-    db.refresh(pattern)
-    return pattern
+    return PatternRead(path=path, updated_at=now, **payload.model_dump())
 
 
-@app.delete("/api/patterns/{pattern_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_pattern(pattern_id: int, db: Session = Depends(get_db)) -> None:
-    pattern = db.get(Pattern, pattern_id)
-    if not pattern:
+@app.delete("/api/patterns/{path:path}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_pattern(path: str, db: sqlite3.Connection = Depends(get_db)) -> None:
+    path = _validate_path(path)
+    existing = db.execute("SELECT 1 FROM patterns WHERE path = ?", (path,)).fetchone()
+    if not existing:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Pattern not found")
-
-    db.delete(pattern)
+    db.execute("DELETE FROM patterns WHERE path = ?", (path,))
     db.commit()
+
+
+@app.post("/api/patterns/{path:path}/move", response_model=PatternRead)
+def move_pattern(path: str, payload: PatternMove, db: sqlite3.Connection = Depends(get_db)) -> PatternRead:
+    path = _validate_path(path)
+    new_path = _validate_path(payload.new_path)
+    row = db.execute("SELECT path, data, updated_at FROM patterns WHERE path = ?", (path,)).fetchone()
+    if not row:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Pattern not found")
+    conflict = db.execute("SELECT 1 FROM patterns WHERE path = ?", (new_path,)).fetchone()
+    if conflict:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="A pattern already exists at the target path")
+    now = datetime.now(timezone.utc).isoformat()
+    db.execute(
+        "UPDATE patterns SET path = ?, updated_at = ? WHERE path = ?",
+        (new_path, now, path),
+    )
+    db.commit()
+    data = json.loads(row["data"])
+    return PatternRead(path=new_path, updated_at=now, **data)
