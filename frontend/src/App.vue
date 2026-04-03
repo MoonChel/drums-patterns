@@ -161,10 +161,12 @@ async function loadPreset(presetId) {
 }
 
 function handleToggleCell(trackId, index, accent) {
+  pushHistory()
   toggleCell(trackId, index, accent)
 }
 
 function handleBeatSubdivisionChange(beatIndex, subdivision) {
+  pushHistory()
   const next = [...pattern.value.beatSubdivisions]
   next[beatIndex] = subdivision
   rebuildPattern(next)
@@ -175,7 +177,7 @@ function updateTimeSignature(signatureId) {
   if (!nextSignature) {
     return
   }
-
+  pushHistory()
   const current = pattern.value.beatSubdivisions
   const nextBeatSubdivisions = Array.from({ length: nextSignature.beatsPerBar }, (_, index) => current[index] ?? 4)
   rebuildPattern(nextBeatSubdivisions, {
