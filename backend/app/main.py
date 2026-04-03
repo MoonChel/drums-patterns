@@ -48,7 +48,13 @@ def healthcheck() -> dict[str, str]:
 @app.get("/api/patterns", response_model=list[PatternRead])
 def list_patterns(db: sqlite3.Connection = Depends(get_db)) -> list[PatternRead]:
     rows = db.execute("SELECT path, data, updated_at FROM patterns ORDER BY path").fetchall()
-    return [_row_to_pattern(r) for r in rows]
+    results = []
+    for row in rows:
+        try:
+            results.append(_row_to_pattern(row))
+        except Exception:
+            pass
+    return results
 
 
 @app.get("/api/patterns/{path:path}", response_model=PatternRead)
