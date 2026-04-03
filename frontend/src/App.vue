@@ -403,6 +403,24 @@ function handleKeydown(event) {
             >
               {{ playIcon() }}
             </button>
+            <button
+              type="button"
+              class="flex h-9 w-9 items-center justify-center border border-black/15 bg-white text-sm font-semibold hover:bg-black hover:text-white disabled:cursor-not-allowed disabled:opacity-35"
+              :disabled="!canUndo"
+              title="Undo (Ctrl+Z)"
+              @click="undo"
+            >
+              ↩
+            </button>
+            <button
+              type="button"
+              class="flex h-9 w-9 items-center justify-center border border-black/15 bg-white text-sm font-semibold hover:bg-black hover:text-white disabled:cursor-not-allowed disabled:opacity-35"
+              :disabled="!canRedo"
+              title="Redo (Ctrl+Shift+Z)"
+              @click="redo"
+            >
+              ↪
+            </button>
 
             <label class="flex items-center gap-2 border border-black/10 bg-canvas px-3 py-1.5 text-sm">
               <span class="text-xs uppercase tracking-[0.18em] text-black/55">BPM</span>
