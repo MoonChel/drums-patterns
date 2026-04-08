@@ -3,8 +3,10 @@ from datetime import datetime
 from pydantic import BaseModel, Field, model_validator
 
 
-TRACK_IDS = ("kick", "snare", "hihat", "tomHigh", "tomMid", "tomLow", "crash", "ride")
+TRACK_IDS = ("kick", "snare", "hihat", "hihatOpen", "tomHigh", "tomMid", "tomLow", "crash", "ride",
+             "kick2", "snare2", "rimClick", "hihatFoot", "china", "splash", "cowbell", "rideBell")
 VALID_CELL_VALUES = {0, 1, 2}
+VALID_SWING_SUBDIVISIONS = {None, '8th', '16th', '8th-triplet', '16th-triplet'}
 VALID_SUBDIVISIONS = {1, 2, 3, 4, 6, 8}
 VALID_TIME_SIGNATURES = {
     (2, 4),
@@ -19,12 +21,13 @@ VALID_TIME_SIGNATURES = {
 
 class PatternData(BaseModel):
     """Pattern content — validated on write, stored as JSON."""
-    name: str = Field(min_length=1, max_length=120)
     bpm: int = Field(ge=40, le=200)
     steps: int = Field(ge=1, le=256)
     beats_per_bar: int = Field(default=4, ge=1, le=12)
     beat_unit: int = Field(default=4, ge=1, le=16)
     beat_subdivisions: list[int] | None = None
+    swing_subdivision: str | None = Field(default=None)
+    swing_amount: float = Field(default=0.5, ge=0.5, le=0.75)
     tracks: dict[str, list[int]]
 
     @model_validator(mode="after")
@@ -56,6 +59,9 @@ class PatternData(BaseModel):
             if any(cell not in VALID_CELL_VALUES for cell in cells):
                 raise ValueError(f"{track_id} cells must use only values {sorted(VALID_CELL_VALUES)}")
 
+        if self.swing_subdivision not in VALID_SWING_SUBDIVISIONS:
+            raise ValueError(f"swing_subdivision must be one of {VALID_SWING_SUBDIVISIONS}")
+
         self.beat_subdivisions = normalized_subdivisions
         self.tracks = {track_id: normalized_tracks[track_id] for track_id in TRACK_IDS}
         return self
@@ -69,3 +75,9 @@ class PatternRead(PatternData):
 
 class PatternMove(BaseModel):
     new_path: str = Field(min_length=1, max_length=500)
+
+
+class LibraryResponse(BaseModel):
+    patterns: list[PatternRead]
+    folders: list[str]
+    favorites: list[str]
