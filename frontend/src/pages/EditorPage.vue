@@ -337,7 +337,7 @@ onBeforeUnmount(() => {
             min="50"
             max="75"
             class="w-10 bg-transparent text-right outline-none"
-            @change="pattern.swingAmount = Math.max(0.5, Math.min(0.75, Number($event.target.value) / 100))"
+            @input="pattern.swingAmount = Math.max(0.5, Math.min(0.75, Number($event.target.value) / 100))"
           />
         </label>
 
