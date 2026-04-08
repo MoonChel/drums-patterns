@@ -109,6 +109,8 @@ function createPayload() {
     beat_unit: pattern.value.beatUnit,
     beat_subdivisions: [...pattern.value.beatSubdivisions],
     tracks: clonePattern(pattern.value.tracks),
+    swing_subdivision: pattern.value.swingSubdivision,
+    swing_amount: pattern.value.swingAmount,
   }
 }
 
@@ -282,6 +284,33 @@ onBeforeUnmount(() => {
           title="Toggle metronome"
           @click="metronomeEnabled = !metronomeEnabled"
         ><Drum class="w-4 h-4" /></button>
+
+        <!-- Swing -->
+        <label class="flex items-center gap-2 border border-black/10 bg-canvas px-3 py-1.5 text-sm">
+          <span class="text-xs uppercase tracking-[0.18em] text-black/55">Swing</span>
+          <select
+            :value="pattern.swingSubdivision ?? 'straight'"
+            class="bg-transparent outline-none"
+            @change="pattern.swingSubdivision = $event.target.value === 'straight' ? null : $event.target.value"
+          >
+            <option value="straight">Straight</option>
+            <option value="8th">8th</option>
+            <option value="16th">16th</option>
+            <option value="8th-triplet">8th triplet</option>
+            <option value="16th-triplet">16th triplet</option>
+          </select>
+        </label>
+        <label v-if="pattern.swingSubdivision" class="flex items-center gap-2 border border-black/10 bg-canvas px-3 py-1.5 text-sm">
+          <span class="text-xs uppercase tracking-[0.18em] text-black/55">Amount</span>
+          <input
+            :value="Math.round(pattern.swingAmount * 100)"
+            type="number"
+            min="50"
+            max="75"
+            class="w-10 bg-transparent text-right outline-none"
+            @change="pattern.swingAmount = Math.max(0.5, Math.min(0.75, Number($event.target.value) / 100))"
+          />
+        </label>
 
         <!-- BPM -->
         <label class="flex items-center gap-2 border border-black/10 bg-canvas px-3 py-1.5 text-sm">
