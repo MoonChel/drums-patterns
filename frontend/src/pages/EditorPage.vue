@@ -251,8 +251,9 @@ onBeforeUnmount(() => {
     </div>
 
     <!-- Controls bar -->
-    <div class="border border-black/10 bg-white px-3 py-2 shadow-panel">
-      <div class="flex flex-wrap items-center gap-2">
+    <div class="border border-black/10 bg-white px-3 py-2 shadow-panel space-y-2">
+      <!-- Line 1: transport + BPM + Meter + JSON -->
+      <div class="flex items-center gap-2">
         <!-- Play -->
         <button
           type="button"
@@ -285,6 +286,34 @@ onBeforeUnmount(() => {
           @click="metronomeEnabled = !metronomeEnabled"
         ><Drum class="w-4 h-4" /></button>
 
+        <!-- BPM -->
+        <label class="flex items-center gap-2 border border-black/10 bg-canvas px-3 py-1.5 text-sm">
+          <span class="text-xs uppercase tracking-[0.18em] text-black/55">BPM</span>
+          <input v-model.number="pattern.bpm" type="number" min="40" max="200" class="w-14 bg-transparent text-right outline-none" />
+        </label>
+
+        <!-- Meter -->
+        <label class="flex items-center gap-2 border border-black/10 bg-canvas px-3 py-1.5 text-sm">
+          <span class="text-xs uppercase tracking-[0.18em] text-black/55">Meter</span>
+          <select
+            :value="`${pattern.beatsPerBar}/${pattern.beatUnit}`"
+            class="bg-transparent outline-none"
+            @change="updateTimeSignature($event.target.value)"
+          >
+            <option v-for="option in TIME_SIGNATURE_OPTIONS" :key="option.id" :value="option.id">{{ option.id }}</option>
+          </select>
+        </label>
+
+        <button
+          type="button"
+          class="ml-auto flex items-center gap-1 border border-black/15 bg-white px-3 py-2 text-sm font-semibold hover:bg-black hover:text-white"
+          title="Download JSON"
+          @click="downloadJson"
+        ><Download class="w-4 h-4" /><span class="whitespace-nowrap">JSON</span></button>
+      </div>
+
+      <!-- Line 2: Swing + Hide Unused + More -->
+      <div class="flex items-center gap-2">
         <!-- Swing -->
         <label class="flex items-center gap-2 border border-black/10 bg-canvas px-3 py-1.5 text-sm">
           <span class="text-xs uppercase tracking-[0.18em] text-black/55">Swing</span>
@@ -312,24 +341,6 @@ onBeforeUnmount(() => {
           />
         </label>
 
-        <!-- BPM -->
-        <label class="flex items-center gap-2 border border-black/10 bg-canvas px-3 py-1.5 text-sm">
-          <span class="text-xs uppercase tracking-[0.18em] text-black/55">BPM</span>
-          <input v-model.number="pattern.bpm" type="number" min="40" max="200" class="w-14 bg-transparent text-right outline-none" />
-        </label>
-
-        <!-- Meter -->
-        <label class="flex items-center gap-2 border border-black/10 bg-canvas px-3 py-1.5 text-sm">
-          <span class="text-xs uppercase tracking-[0.18em] text-black/55">Meter</span>
-          <select
-            :value="`${pattern.beatsPerBar}/${pattern.beatUnit}`"
-            class="bg-transparent outline-none"
-            @change="updateTimeSignature($event.target.value)"
-          >
-            <option v-for="option in TIME_SIGNATURE_OPTIONS" :key="option.id" :value="option.id">{{ option.id }}</option>
-          </select>
-        </label>
-
         <button
           type="button"
           class="border border-black/15 bg-white px-3 py-2 text-sm font-semibold hover:bg-black hover:text-white"
@@ -341,12 +352,6 @@ onBeforeUnmount(() => {
           :class="showAdditional ? 'bg-ink text-white' : 'bg-white'"
           @click="showAdditional = !showAdditional"
         >+ More</button>
-        <button
-          type="button"
-          class="ml-auto flex items-center gap-1 border border-black/15 bg-white px-3 py-2 text-sm font-semibold hover:bg-black hover:text-white"
-          title="Download JSON"
-          @click="downloadJson"
-        ><Download class="w-4 h-4" /><span class="whitespace-nowrap">JSON</span></button>
       </div>
     </div>
 
