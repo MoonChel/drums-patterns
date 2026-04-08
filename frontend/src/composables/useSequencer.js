@@ -109,17 +109,25 @@ export function useSequencer(pattern) {
     }
   }
 
+  function getSwingOffset(step) {
+    if (!pattern.value.swingSubdivision) return 0
+    if (step.localIndex % 2 === 0) return 0
+    return (pattern.value.swingAmount - 0.5) * step.duration
+  }
+
   function scheduleStep(time) {
     const step = stepMap.value[playheadStep.value]
     if (!step) {
       return
     }
 
+    const swungTime = time + getSwingOffset(step)
+
     for (const [trackId, cells] of Object.entries(pattern.value.tracks)) {
       if (mutedTracks.value.has(trackId)) continue
       const value = cells[step.index]
       if (value > 0) {
-        playSound(trackId, time, value === 2 ? 1 : 0.72)
+        playSound(trackId, swungTime, value === 2 ? 1 : 0.72)
       }
     }
 
@@ -127,7 +135,7 @@ export function useSequencer(pattern) {
       playClick(audioContext.value, time, step.beatIndex === 0)
     }
 
-    const delay = Math.max(time - audioContext.value.currentTime, 0) * 1000
+    const delay = Math.max(swungTime - audioContext.value.currentTime, 0) * 1000
     window.setTimeout(() => {
       if (isPlaying.value) {
         currentStep.value = step.index
