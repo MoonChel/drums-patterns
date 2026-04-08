@@ -91,22 +91,30 @@ function getStepMapForPattern(p) {
   return getStepMap(p)
 }
 
+function getSwingOffset(step, pattern) {
+  if (!pattern.swingSubdivision) return 0
+  if (step.localIndex % 2 === 0) return 0
+  return (pattern.swingAmount - 0.5) * step.duration
+}
+
 function scheduleStep(time) {
   if (!activePattern) return
   const stepMap = getStepMapForPattern(activePattern)
   const step = stepMap[playheadStep]
   if (!step) return
 
+  const swungTime = time + getSwingOffset(step, activePattern)
+
   for (const [trackId, cells] of Object.entries(activePattern.tracks)) {
     const value = cells[step.index]
-    if (value > 0) playSound(trackId, time, value === 2 ? 1 : 0.72)
+    if (value > 0) playSound(trackId, swungTime, value === 2 ? 1 : 0.72)
   }
 
   if (metronomeEnabled.value && step.localIndex === 0) {
     playClick(audioContext, time, step.beatIndex === 0)
   }
 
-  const delay = Math.max(time - audioContext.currentTime, 0) * 1000
+  const delay = Math.max(swungTime - audioContext.currentTime, 0) * 1000
   window.setTimeout(() => {
     if (playingPath.value) currentStep.value = step.index
   }, delay)
