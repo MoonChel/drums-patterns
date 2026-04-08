@@ -1,12 +1,22 @@
 export const TRACKS = [
-  { id: 'kick', name: 'Kick', short: 'BD', badgeClass: 'bg-[#ead7bf]' },
-  { id: 'snare', name: 'Snare', short: 'SN', badgeClass: 'bg-[#e7d7d3]' },
-  { id: 'hihat', name: 'Hi-hat', short: 'HH', badgeClass: 'bg-[#dce6cd]' },
-  { id: 'tomHigh', name: 'Tom High', short: 'TH', badgeClass: 'bg-[#dce1ef]' },
-  { id: 'tomMid', name: 'Tom Mid', short: 'TM', badgeClass: 'bg-[#d7dde8]' },
-  { id: 'tomLow', name: 'Tom Low', short: 'TL', badgeClass: 'bg-[#d2d7e2]' },
-  { id: 'crash', name: 'Crash', short: 'CR', badgeClass: 'bg-[#efe2cc]' },
-  { id: 'ride', name: 'Ride', short: 'RD', badgeClass: 'bg-[#e5dfbf]' },
+  { id: 'kick',      name: 'Kick',         short: 'BD',  badgeClass: 'bg-[#ead7bf]' },
+  { id: 'snare',     name: 'Snare',        short: 'SN',  badgeClass: 'bg-[#e7d7d3]' },
+  { id: 'hihat',     name: 'Hi-hat',       short: 'HH',  badgeClass: 'bg-[#dce6cd]' },
+  { id: 'hihatOpen', name: 'Hi-hat Open',  short: 'OH',  badgeClass: 'bg-[#cfe0cd]' },
+  { id: 'tomHigh',   name: 'Tom High',     short: 'TH',  badgeClass: 'bg-[#dce1ef]' },
+  { id: 'tomMid',    name: 'Tom Mid',      short: 'TM',  badgeClass: 'bg-[#d7dde8]' },
+  { id: 'tomLow',    name: 'Tom Low',      short: 'TL',  badgeClass: 'bg-[#d2d7e2]' },
+  { id: 'crash',     name: 'Crash',        short: 'CR',  badgeClass: 'bg-[#efe2cc]' },
+  { id: 'ride',      name: 'Ride',         short: 'RD',  badgeClass: 'bg-[#e5dfbf]' },
+  // Additional tracks — hidden by default
+  { id: 'kick2',     name: 'Kick 2',       short: 'B2',  badgeClass: 'bg-[#e0cfc0]', additional: true },
+  { id: 'snare2',    name: 'Snare 2',      short: 'S2',  badgeClass: 'bg-[#ddd0cc]', additional: true },
+  { id: 'rimClick',  name: 'Rim Click',    short: 'RC',  badgeClass: 'bg-[#e8d8d4]', additional: true },
+  { id: 'hihatFoot', name: 'Hi-hat Foot',  short: 'HF',  badgeClass: 'bg-[#d0dbc8]', additional: true },
+  { id: 'china',     name: 'China',        short: 'CH',  badgeClass: 'bg-[#e8dfc8]', additional: true },
+  { id: 'splash',    name: 'Splash',       short: 'SP',  badgeClass: 'bg-[#ede8d0]', additional: true },
+  { id: 'cowbell',   name: 'Cowbell',      short: 'CB',  badgeClass: 'bg-[#e8e0d0]', additional: true },
+  { id: 'rideBell',  name: 'Ride Bell',    short: 'RB',  badgeClass: 'bg-[#dddabf]', additional: true },
 ]
 
 export const SUBDIVISION_OPTIONS = [1, 2, 3, 4, 6, 8]
@@ -21,62 +31,6 @@ export const TIME_SIGNATURE_OPTIONS = [
   { id: '12/8', beatsPerBar: 12, beatUnit: 8 },
 ]
 
-export const PRESETS = [
-  {
-    id: 'basic-rock',
-    name: 'Basic Rock Groove',
-    bpm: 72,
-    beatsPerBar: 4,
-    beatUnit: 4,
-    beatSubdivisions: [4, 4, 4, 4],
-    tracks: {
-      kick: [2, 0, 0, 0, 0, 0, 1, 0, 2, 0, 0, 0, 0, 1, 0, 0],
-      snare: [0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0],
-      hihat: [2, 1, 1, 1, 2, 1, 1, 1, 2, 1, 1, 1, 2, 1, 1, 1],
-      tomHigh: Array(16).fill(0),
-      tomMid: Array(16).fill(0),
-      tomLow: Array(16).fill(0),
-      crash: [2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-      ride: Array(16).fill(0),
-    },
-  },
-  {
-    id: 'straight-eighths',
-    name: 'Straight 8ths',
-    bpm: 68,
-    beatsPerBar: 4,
-    beatUnit: 4,
-    beatSubdivisions: [2, 2, 2, 2],
-    tracks: {
-      kick: [2, 0, 1, 0, 2, 0, 1, 0],
-      snare: [0, 0, 2, 0, 0, 0, 2, 0],
-      hihat: [2, 1, 2, 1, 2, 1, 2, 1],
-      tomHigh: Array(8).fill(0),
-      tomMid: Array(8).fill(0),
-      tomLow: Array(8).fill(0),
-      crash: Array(8).fill(0),
-      ride: Array(8).fill(0),
-    },
-  },
-  {
-    id: 'triplets',
-    name: 'Triplet Flow',
-    bpm: 60,
-    beatsPerBar: 4,
-    beatUnit: 4,
-    beatSubdivisions: [3, 3, 3, 3],
-    tracks: {
-      kick: [2, 0, 0, 1, 0, 0, 2, 0, 0, 1, 0, 0],
-      snare: [0, 0, 0, 2, 0, 0, 0, 0, 0, 2, 0, 0],
-      hihat: [2, 1, 1, 2, 1, 1, 2, 1, 1, 2, 1, 1],
-      tomHigh: Array(12).fill(0),
-      tomMid: Array(12).fill(0),
-      tomLow: Array(12).fill(0),
-      crash: Array(12).fill(0),
-      ride: Array(12).fill(0),
-    },
-  },
-]
 
 export function getTotalSteps(beatSubdivisions) {
   return beatSubdivisions.reduce((sum, value) => sum + value, 0)
@@ -106,15 +60,7 @@ export function createEmptyPattern(bpm = 60, beatsPerBar = 4, beatUnit = 4) {
   for (const track of TRACKS) {
     tracks[track.id] = Array(steps).fill(0)
   }
-  return {
-    name: 'New Practice Loop',
-    bpm,
-    beatsPerBar,
-    beatUnit,
-    beatSubdivisions,
-    steps,
-    tracks,
-  }
+  return { bpm, beatsPerBar, beatUnit, beatSubdivisions, steps, tracks }
 }
 
 export function normalizeTrack(values, steps) {
@@ -144,15 +90,14 @@ export function normalizePattern(input) {
 
   return {
     path: input?.path ?? null,
-    id: input?.id ?? null,
-    name: input?.name?.trim() || 'New Practice Loop',
     bpm: Math.max(40, Math.min(200, Number(input?.bpm) || 60)),
     beatsPerBar,
     beatUnit,
     beatSubdivisions,
     steps,
     tracks,
-    created_at: input?.created_at ?? null,
+    swingSubdivision: input?.swingSubdivision ?? input?.swing_subdivision ?? null,
+    swingAmount: Math.max(0.5, Math.min(0.75, Number(input?.swingAmount ?? input?.swing_amount) || 0.5)),
     updated_at: input?.updated_at ?? null,
   }
 }
