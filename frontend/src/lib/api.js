@@ -23,8 +23,26 @@ async function request(path, options = {}) {
 }
 
 export const api = {
+  getLibrary() {
+    return request('/library')
+  },
   listPatterns() {
     return request('/patterns')
+  },
+  createFolder(path) {
+    return request(`/folders/${path}`, { method: 'POST' })
+  },
+  deleteFolder(path) {
+    return request(`/folders/${path}`, { method: 'DELETE' })
+  },
+  moveFolder(path, newPath) {
+    return request(`/folders/${path}`, { method: 'PATCH', body: JSON.stringify({ new_path: newPath }) })
+  },
+  addFavorite(path) {
+    return request(`/favorites/${path}`, { method: 'POST' })
+  },
+  removeFavorite(path) {
+    return request(`/favorites/${path}`, { method: 'DELETE' })
   },
   getPattern(path) {
     return request(`/patterns/${path}`)

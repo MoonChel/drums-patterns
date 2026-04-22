@@ -5,8 +5,8 @@ import LibraryPage from './pages/LibraryPage.vue'
 export default createRouter({
   history: createWebHistory(),
   routes: [
-    { path: '/', component: EditorPage },
-    { path: '/library', component: LibraryPage },
-    { path: '/library/:folder+', component: LibraryPage },
+    { path: '/', component: LibraryPage },
+    { path: '/folder/:folderPath+', component: LibraryPage },
+    { path: '/edit/:patternPath+', component: EditorPage },
   ],
 })

@@ -2,25 +2,14 @@
 import { getBeatRanges, getSubdivisionLabel } from '../lib/patterns'
 
 const props = defineProps({
-  currentStep: {
-    type: Number,
-    required: true,
-  },
-  pattern: {
-    type: Object,
-    required: true,
-  },
-  tracks: {
-    type: Array,
-    required: true,
-  },
-  subdivisionOptions: {
-    type: Array,
-    required: true,
-  },
+  currentStep: { type: Number, required: true },
+  pattern: { type: Object, required: true },
+  tracks: { type: Array, required: true },
+  subdivisionOptions: { type: Array, required: true },
+  mutedTracks: { type: Object, default: () => new Set() },
 })
 
-const emit = defineEmits(['toggle-cell', 'change-beat-subdivision'])
+const emit = defineEmits(['toggle-cell', 'change-beat-subdivision', 'toggle-mute'])
 
 function cellClass(value, isBeatStart, isActiveStep) {
   if (isActiveStep && value === 2) {
@@ -84,9 +73,17 @@ function cellClass(value, isBeatStart, isActiveStep) {
           class="grid items-center gap-2"
           :style="{ gridTemplateColumns: `78px repeat(${pattern.steps}, minmax(1.65rem, 2.5rem))` }"
         >
-          <div class="border border-black/10 px-2.5 py-1.5" :class="track.badgeClass">
-            <p class="text-xs font-semibold uppercase tracking-[0.15em]">{{ track.short }}</p>
-            <p class="text-xs text-black/60">{{ track.name }}</p>
+          <div
+            class="flex items-center justify-between border border-black/10 px-2 py-1.5 cursor-pointer select-none"
+            :class="[track.badgeClass, mutedTracks.has(track.id) ? 'opacity-40' : '']"
+            :title="mutedTracks.has(track.id) ? 'Unmute' : 'Mute'"
+            @click="emit('toggle-mute', track.id)"
+          >
+            <div>
+              <p class="text-xs font-semibold uppercase tracking-[0.15em]">{{ track.short }}</p>
+              <p class="text-xs text-black/60">{{ track.name }}</p>
+            </div>
+            <span v-if="mutedTracks.has(track.id)" class="text-[10px] font-bold text-black/50">M</span>
           </div>
 
           <template v-for="range in getBeatRanges(pattern.beatSubdivisions)" :key="`${track.id}-${range.beatIndex}`">
@@ -95,7 +92,7 @@ function cellClass(value, isBeatStart, isActiveStep) {
               :key="`${track.id}-${range.start + stepIndex - 1}`"
               type="button"
               class="relative aspect-square border transition"
-              :class="cellClass(pattern.tracks[track.id][range.start + stepIndex - 1], stepIndex === 1, currentStep === range.start + stepIndex - 1)"
+              :class="[cellClass(pattern.tracks[track.id][range.start + stepIndex - 1], stepIndex === 1, currentStep === range.start + stepIndex - 1), mutedTracks.has(track.id) ? 'opacity-40' : '']"
               :aria-label="`${track.name} beat ${range.beatIndex + 1} step ${stepIndex}`"
               @click="emit('toggle-cell', track.id, range.start + stepIndex - 1, $event.shiftKey)"
               @contextmenu.prevent="emit('toggle-cell', track.id, range.start + stepIndex - 1, true)"

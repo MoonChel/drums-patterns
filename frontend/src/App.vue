@@ -1,28 +1,25 @@
 <script setup>
-import { RouterLink, RouterView } from 'vue-router'
+import { RouterView } from 'vue-router'
+import { volume } from './lib/volume'
 </script>
 
 <template>
-  <div class="mx-auto flex min-h-screen max-w-screen-2xl flex-col px-4 py-4 sm:px-6 lg:px-8">
-    <header class="mb-4 border border-black/10 bg-white px-4 py-3 shadow-panel">
-      <div class="flex items-center justify-between gap-4">
-        <h1 class="font-display text-2xl leading-tight">Drum Practice Sequencer</h1>
-        <nav class="flex gap-2">
-          <RouterLink
-            to="/"
-            class="border border-black/15 px-3 py-2 text-sm font-semibold hover:bg-black hover:text-white"
-            :class="$route.path === '/' ? 'bg-ink text-white' : 'bg-white'"
-          >Editor</RouterLink>
-          <RouterLink
-            to="/library"
-            class="border border-black/15 px-3 py-2 text-sm font-semibold hover:bg-black hover:text-white"
-            :class="$route.path.startsWith('/library') ? 'bg-ink text-white' : 'bg-white'"
-          >Library</RouterLink>
-        </nav>
+  <div class="mx-auto flex min-h-screen max-w-6xl flex-col px-4 sm:px-6 lg:px-8">
+    <header class="flex items-center justify-between border-b border-black/10 py-4">
+      <h1 class="font-display text-2xl leading-tight">Drum Practice</h1>
+      <div class="flex items-center gap-2">
+        <span class="text-xs uppercase tracking-[0.18em] text-black/40">Vol</span>
+        <input
+          v-model.number="volume"
+          type="range"
+          min="0"
+          max="100"
+          class="w-36 accent-black h-2"
+        />
+        <span class="w-7 text-right text-sm tabular-nums text-black/50">{{ volume }}</span>
       </div>
     </header>
-
-    <main>
+    <main class="flex-1">
       <RouterView />
     </main>
   </div>

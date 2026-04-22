@@ -5,9 +5,10 @@ from datetime import datetime, timezone
 
 from fastapi import Depends, FastAPI, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
+from fastmcp import FastMCP
 
 from .db import get_db, init_db
-from .schemas import PatternData, PatternMove, PatternRead
+from .schemas import PatternData, PatternMove, PatternRead, LibraryResponse
 
 
 def _validate_path(path: str) -> str:
@@ -31,6 +32,8 @@ async def lifespan(_: FastAPI):
 
 app = FastAPI(title="Drum Practice API", lifespan=lifespan)
 
+# MCP server — mounted after all routes are defined (see bottom of file)
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -43,6 +46,77 @@ app.add_middleware(
 @app.get("/health")
 def healthcheck() -> dict[str, str]:
     return {"status": "ok"}
+
+
+@app.get("/api/library", response_model=LibraryResponse)
+def get_library(db: sqlite3.Connection = Depends(get_db)) -> LibraryResponse:
+    pattern_rows = db.execute("SELECT path, data, updated_at FROM patterns ORDER BY path").fetchall()
+    patterns = []
+    for row in pattern_rows:
+        try:
+            patterns.append(_row_to_pattern(row))
+        except Exception:
+            pass
+    folder_rows = db.execute("SELECT path FROM folders ORDER BY path").fetchall()
+    folders = [row["path"] for row in folder_rows]
+    favorite_rows = db.execute("SELECT path FROM favorites ORDER BY path").fetchall()
+    favorites = [row["path"] for row in favorite_rows]
+    return LibraryResponse(patterns=patterns, folders=folders, favorites=favorites)
+
+
+@app.post("/api/favorites/{path:path}", status_code=status.HTTP_201_CREATED)
+def add_favorite(path: str, db: sqlite3.Connection = Depends(get_db)) -> dict:
+    path = _validate_path(path)
+    db.execute("INSERT OR IGNORE INTO favorites (path) VALUES (?)", (path,))
+    db.commit()
+    return {"path": path}
+
+
+@app.delete("/api/favorites/{path:path}", status_code=status.HTTP_204_NO_CONTENT)
+def remove_favorite(path: str, db: sqlite3.Connection = Depends(get_db)) -> None:
+    path = _validate_path(path)
+    db.execute("DELETE FROM favorites WHERE path = ?", (path,))
+    db.commit()
+
+
+@app.post("/api/folders/{path:path}", status_code=status.HTTP_201_CREATED)
+def create_folder(path: str, db: sqlite3.Connection = Depends(get_db)) -> dict:
+    path = _validate_path(path)
+    existing = db.execute("SELECT 1 FROM folders WHERE path = ?", (path,)).fetchone()
+    if existing:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Folder already exists")
+    db.execute("INSERT INTO folders (path) VALUES (?)", (path,))
+    db.commit()
+    return {"path": path}
+
+
+@app.patch("/api/folders/{path:path}")
+def rename_folder(path: str, body: PatternMove, db: sqlite3.Connection = Depends(get_db)) -> dict:
+    old_path = _validate_path(path)
+    new_path = _validate_path(body.new_path)
+    if old_path == new_path:
+        return {"path": new_path}
+    # Rename all patterns under this folder
+    rows = db.execute("SELECT path FROM patterns WHERE path LIKE ?", (f"{old_path}/%",)).fetchall()
+    for row in rows:
+        updated = new_path + row["path"][len(old_path):]
+        db.execute("UPDATE patterns SET path = ? WHERE path = ?", (updated, row["path"]))
+    # Rename all subfolders
+    folder_rows = db.execute("SELECT path FROM folders WHERE path = ? OR path LIKE ?", (old_path, f"{old_path}/%")).fetchall()
+    for row in folder_rows:
+        updated = new_path + row["path"][len(old_path):]
+        db.execute("UPDATE folders SET path = ? WHERE path = ?", (updated, row["path"]))
+    db.commit()
+    return {"path": new_path}
+
+
+@app.delete("/api/folders/{path:path}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_folder(path: str, db: sqlite3.Connection = Depends(get_db)) -> None:
+    path = _validate_path(path)
+    # Also delete all patterns and subfolders under this path
+    db.execute("DELETE FROM patterns WHERE path = ? OR path LIKE ?", (path, f"{path}/%"))
+    db.execute("DELETE FROM folders WHERE path = ? OR path LIKE ?", (path, f"{path}/%"))
+    db.commit()
 
 
 @app.get("/api/patterns", response_model=list[PatternRead])
@@ -124,3 +198,9 @@ def delete_pattern(path: str, db: sqlite3.Connection = Depends(get_db)) -> None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Pattern not found")
     db.execute("DELETE FROM patterns WHERE path = ?", (path,))
     db.commit()
+
+
+# Mount MCP server — must be after all routes are defined
+mcp = FastMCP.from_fastapi(app=app)
+mcp_app = mcp.http_app(path="/mcp")
+app.mount("/mcp", mcp_app)

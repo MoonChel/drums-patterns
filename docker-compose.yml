@@ -5,7 +5,7 @@ services:
     environment:
       DB_PATH: /data/patterns.db
     volumes:
-      - patterns_data:/data
+      - ./data:/data
     ports:
       - "8000:8000"
 
@@ -16,6 +16,3 @@ services:
       - backend
     ports:
       - "8080:80"
-
-volumes:
-  patterns_data:
