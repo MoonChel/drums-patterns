@@ -1,7 +1,7 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { Download, Drum, Play, Square } from 'lucide-vue-next'
+import { Download, Drum, Info, Play, Square } from 'lucide-vue-next'
 
 import PatternGrid from '../components/PatternGrid.vue'
 import { useSequencer } from '../composables/useSequencer'
@@ -35,7 +35,6 @@ const suppressAutosave = ref(false)
 const hideUnusedTracks = ref(false)
 const showAdditional = ref(false)
 
-// Undo/redo
 const past = ref([])
 const future = ref([])
 const MAX_HISTORY = 50
@@ -83,9 +82,6 @@ let autosaveTimer = null
 
 const { currentStep, isPlaying, mutedTracks, resetPlayback, toggleCell, toggleMute, togglePlayback, stopPlayback } = useSequencer(pattern)
 
-const displayStep = computed(() =>
-  currentStep.value >= 0 ? `${currentStep.value + 1} / ${pattern.value.steps}` : 'Ready'
-)
 
 const visibleTracks = computed(() => {
   const pool = TRACKS.filter((t) => !t.additional || showAdditional.value || hasAnyNotes(pattern.value, t.id))
@@ -95,11 +91,6 @@ const visibleTracks = computed(() => {
 })
 
 const pathSegments = computed(() => patternPath.value ? patternPath.value.split('/') : [])
-
-function folderLinkPath(index) {
-  // Returns the folder prefix up to (not including) this segment — used for breadcrumb nav
-  return pathSegments.value.slice(0, index).join('/')
-}
 
 function createPayload() {
   return {
@@ -132,8 +123,7 @@ function scheduleAutosave() {
   savingState.value = 'saving'
   autosaveTimer = window.setTimeout(async () => {
     try {
-      const saved = await api.updatePattern(patternPath.value, createPayload())
-      pattern.value = normalizePattern({ ...pattern.value, ...saved, path: saved.path })
+      await api.updatePattern(patternPath.value, createPayload())
       savingState.value = 'saved'
       statusMessage.value = 'Saved'
       window.setTimeout(() => {
@@ -145,7 +135,6 @@ function scheduleAutosave() {
     }
   }, 450)
 }
-
 
 function handleToggleCell(trackId, index, accent) {
   pushHistory()
@@ -182,12 +171,6 @@ function downloadJson() {
   URL.revokeObjectURL(url)
 }
 
-function autosaveLabel() {
-  if (savingState.value === 'saving') return 'Saving...'
-  if (savingState.value === 'error') return 'Save error'
-  if (savingState.value === 'saved') return 'Saved'
-  return ''
-}
 
 function handleKeydown(event) {
   if (event.code === 'Space' && event.target === document.body) {
@@ -236,90 +219,57 @@ onBeforeUnmount(() => {
 <template>
   <div class="space-y-3 py-4">
     <!-- Breadcrumb -->
-    <div class="flex items-center gap-1 text-sm">
-      <button type="button" class="text-black/50 hover:text-black" @click="router.push('/')">Library</button>
-      <template v-for="(seg, i) in pathSegments" :key="i">
-        <span class="text-black/30">/</span>
-        <button
-          v-if="i < pathSegments.length - 1"
-          type="button"
-          class="text-black/50 hover:text-black"
-          @click="router.push(`/folder/${pathSegments.slice(0, i + 1).join('/')}`)"
-        >{{ seg }}</button>
-        <span v-else class="font-semibold">{{ seg }}</span>
-      </template>
+    <div class="breadcrumbs text-sm">
+      <ul>
+        <li><a @click.prevent="router.push('/')" class="cursor-pointer">Library</a></li>
+        <li v-for="(seg, i) in pathSegments" :key="i">
+          <a
+            v-if="i < pathSegments.length - 1"
+            @click.prevent="router.push(`/folder/${pathSegments.slice(0, i + 1).join('/')}`)"
+            class="cursor-pointer"
+          >{{ seg }}</a>
+          <span v-else class="font-semibold">{{ seg }}</span>
+        </li>
+      </ul>
     </div>
 
     <!-- Controls bar -->
-    <div class="border border-black/10 bg-white px-3 py-2 shadow-panel space-y-2">
-      <!-- Line 1: transport + BPM + Meter + JSON -->
-      <div class="flex items-center gap-2">
-        <!-- Play -->
+    <div class="card bg-base-200 p-3">
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" class="btn btn-primary btn-sm" @click="togglePlayback">
+          <Square v-if="isPlaying" class="w-4 h-4" /><Play v-else class="w-4 h-4" />
+        </button>
+        <button type="button" class="btn btn-sm btn-outline" :disabled="!canUndo" title="Undo (Ctrl+Z)" @click="undo">↩</button>
+        <button type="button" class="btn btn-sm btn-outline" :disabled="!canRedo" title="Redo (Ctrl+Shift+Z)" @click="redo">↪</button>
         <button
           type="button"
-          class="flex h-9 w-9 items-center justify-center border border-black/15 bg-ink text-sm text-white hover:bg-black"
-          @click="togglePlayback"
-        ><Square v-if="isPlaying" class="w-4 h-4" /><Play v-else class="w-4 h-4" /></button>
-
-        <!-- Undo/Redo -->
-        <button
-          type="button"
-          class="flex h-9 w-9 items-center justify-center border border-black/15 bg-white text-sm font-semibold hover:bg-black hover:text-white disabled:cursor-not-allowed disabled:opacity-35"
-          :disabled="!canUndo"
-          title="Undo (Ctrl+Z)"
-          @click="undo"
-        >↩</button>
-        <button
-          type="button"
-          class="flex h-9 w-9 items-center justify-center border border-black/15 bg-white text-sm font-semibold hover:bg-black hover:text-white disabled:cursor-not-allowed disabled:opacity-35"
-          :disabled="!canRedo"
-          title="Redo (Ctrl+Shift+Z)"
-          @click="redo"
-        >↪</button>
-
-        <!-- Metronome -->
-        <button
-          type="button"
-          class="flex h-9 w-9 items-center justify-center border border-black/15 text-sm font-semibold hover:bg-black hover:text-white"
-          :class="metronomeEnabled ? 'bg-ink text-white' : 'bg-white'"
+          class="btn btn-sm"
+          :class="metronomeEnabled ? 'btn-primary' : 'btn-outline'"
           title="Toggle metronome"
           @click="metronomeEnabled = !metronomeEnabled"
         ><Drum class="w-4 h-4" /></button>
 
-        <!-- BPM -->
-        <label class="flex items-center gap-2 border border-black/10 bg-canvas px-3 py-1.5 text-sm">
-          <span class="text-xs uppercase tracking-[0.18em] text-black/55">BPM</span>
-          <input v-model.number="pattern.bpm" type="number" min="40" max="200" class="w-14 bg-transparent text-right outline-none" />
-        </label>
+        <div class="join">
+          <span class="join-item btn btn-sm btn-ghost no-animation cursor-default text-xs uppercase tracking-widest opacity-60">BPM</span>
+          <input v-model.number="pattern.bpm" type="number" min="40" max="200" class="join-item input input-bordered input-sm w-16 text-right" />
+        </div>
 
-        <!-- Meter -->
-        <label class="flex items-center gap-2 border border-black/10 bg-canvas px-3 py-1.5 text-sm">
-          <span class="text-xs uppercase tracking-[0.18em] text-black/55">Meter</span>
+        <div class="join">
+          <span class="join-item btn btn-sm btn-ghost no-animation cursor-default text-xs uppercase tracking-widest opacity-60">Meter</span>
           <select
             :value="`${pattern.beatsPerBar}/${pattern.beatUnit}`"
-            class="bg-transparent outline-none"
+            class="join-item select select-bordered select-sm"
             @change="updateTimeSignature($event.target.value)"
           >
             <option v-for="option in TIME_SIGNATURE_OPTIONS" :key="option.id" :value="option.id">{{ option.id }}</option>
           </select>
-        </label>
+        </div>
 
-        <button
-          type="button"
-          class="ml-auto flex items-center gap-1 border border-black/15 bg-white px-3 py-2 text-sm font-semibold hover:bg-black hover:text-white"
-          title="Download JSON"
-          @click="downloadJson"
-        ><Download class="w-4 h-4" /><span class="whitespace-nowrap">JSON</span></button>
-      </div>
-
-      <!-- Line 2: Swing + Hide Unused + More -->
-      <div class="flex items-center gap-2">
-        <!-- Swing -->
-        <label class="flex items-center gap-2 border border-black/10 bg-canvas px-3 py-1.5 text-sm">
-          <span class="text-xs uppercase tracking-[0.18em] text-black/55">Swing</span>
+        <div class="join">
+          <span class="join-item btn btn-sm btn-ghost no-animation cursor-default text-xs uppercase tracking-widest opacity-60">Swing</span>
           <select
             :value="pattern.swingSubdivision ?? 'straight'"
-            class="bg-transparent outline-none"
+            class="join-item select select-bordered select-sm"
             @change="pattern.swingSubdivision = $event.target.value === 'straight' ? null : $event.target.value"
           >
             <option value="straight">Straight</option>
@@ -328,43 +278,54 @@ onBeforeUnmount(() => {
             <option value="8th-triplet">8th triplet</option>
             <option value="16th-triplet">16th triplet</option>
           </select>
-        </label>
-        <label v-if="pattern.swingSubdivision" class="flex items-center gap-2 border border-black/10 bg-canvas px-3 py-1.5 text-sm">
-          <span class="text-xs uppercase tracking-[0.18em] text-black/55">Amount</span>
+        </div>
+        <div v-if="pattern.swingSubdivision" class="join">
+          <span class="join-item btn btn-sm btn-ghost no-animation cursor-default text-xs uppercase tracking-widest opacity-60">Amt</span>
           <input
             :value="Math.round(pattern.swingAmount * 100)"
             type="number"
             min="50"
             max="75"
-            class="w-10 bg-transparent text-right outline-none"
+            class="join-item input input-bordered input-sm w-14 text-right"
             @input="pattern.swingAmount = Math.max(0.5, Math.min(0.75, Number($event.target.value) / 100))"
           />
-        </label>
+        </div>
 
+        <button type="button" class="btn btn-sm btn-outline" @click="hideUnusedTracks = !hideUnusedTracks">
+          {{ hideUnusedTracks ? 'Show All' : 'Hide Unused' }}
+        </button>
         <button
           type="button"
-          class="border border-black/15 bg-white px-3 py-2 text-sm font-semibold hover:bg-black hover:text-white"
-          @click="hideUnusedTracks = !hideUnusedTracks"
-        >{{ hideUnusedTracks ? 'Show All' : 'Hide Unused' }}</button>
-        <button
-          type="button"
-          class="border border-black/15 px-3 py-2 text-sm font-semibold hover:bg-black hover:text-white"
-          :class="showAdditional ? 'bg-ink text-white' : 'bg-white'"
+          class="btn btn-sm"
+          :class="showAdditional ? 'btn-primary' : 'btn-outline'"
           @click="showAdditional = !showAdditional"
         >+ More</button>
-      </div>
-    </div>
 
-    <!-- Step indicator -->
-    <div class="flex items-center justify-between px-1 text-xs uppercase tracking-[0.18em] text-black/50">
-      <span>{{ pattern.beatsPerBar }}/{{ pattern.beatUnit }} · {{ pattern.beatSubdivisions.join(' - ') }}</span>
-      <span>{{ displayStep }}{{ autosaveLabel() ? ' · ' + autosaveLabel() : '' }}</span>
+        <button type="button" class="btn btn-sm btn-outline" title="Download JSON" @click="downloadJson">
+          <Download class="w-4 h-4" /> JSON
+        </button>
+
+        <div class="dropdown dropdown-end">
+          <button type="button" tabindex="0" class="btn btn-sm btn-ghost btn-circle" title="Keyboard shortcuts">
+            <Info class="w-4 h-4" />
+          </button>
+          <div tabindex="0" class="dropdown-content menu bg-base-200 rounded-box z-20 w-56 p-3 shadow text-xs space-y-1">
+            <p><kbd class="kbd kbd-xs">Space</kbd> Play / Stop</p>
+            <p><kbd class="kbd kbd-xs">Ctrl+Z</kbd> Undo</p>
+            <p><kbd class="kbd kbd-xs">Ctrl+Shift+Z</kbd> Redo</p>
+            <p><kbd class="kbd kbd-xs">Click</kbd> Toggle</p>
+            <p><kbd class="kbd kbd-xs">Shift+Click</kbd> Accent</p>
+            <p><kbd class="kbd kbd-xs">Right-Click</kbd> Accent</p>
+          </div>
+        </div>
+      </div>
     </div>
 
     <!-- Grid -->
     <PatternGrid
       :current-step="currentStep"
       :pattern="pattern"
+      :saving-state="savingState"
       :tracks="visibleTracks"
       :muted-tracks="mutedTracks"
       :subdivision-options="SUBDIVISION_OPTIONS"
@@ -372,11 +333,6 @@ onBeforeUnmount(() => {
       @change-beat-subdivision="handleBeatSubdivisionChange"
       @toggle-mute="toggleMute"
     />
-
-    <!-- Status -->
-    <div class="border border-black/10 bg-canvas px-3 py-2 text-sm text-black/65">
-      {{ statusMessage }}
-    </div>
 
   </div>
 </template>
